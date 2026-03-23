@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Recruiter Dashboard | TalentSync{% endblock %}
+
+{% block content %}
+<style>
+    .glass-card {
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 1.25rem;
+        transition: transform 0.2s ease;
+    }
+
+    .hover-lift:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.1) !important;
+    }
+
+    .stat-card {
+        border-top: 4px solid #4f46e5;
+    }
+
+    .stat-card.success {
+        border-color: #10b981;
+    }
+
+    .stat-card.info {
+        border-color: #0ea5e9;
+    }
+</style>
+
+<div class="row align-items-center mb-5">
+    <div class="col-md-8">
+        <h1 class="fw-bold text-dark">Recruiter Command Center</h1>
+        <p class="text-muted fs-5 mb-0">Monitor applications and discover top talent.</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        <a href="{% url 'post_job' %}" class="btn btn-primary btn-lg rounded-pill shadow-sm px-4">
+            <i class="bi bi-plus-lg me-2"></i> Post New Job
+        </a>
+    </div>
+</div>
+
+<!-- Metric Cards -->
+<div class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="glass-card p-4 hover-lift shadow-sm h-100 stat-card">
+            <h6 class="text-muted text-uppercase fw-bold mb-2 small">Active Postings</h6>
+            <h2 class="mb-0 fw-bold">{{ total_jobs }}</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="glass-card p-4 hover-lift shadow-sm h-100 stat-card success">
+            <h6 class="text-muted text-uppercase fw-bold mb-2 small">Total Applicants</h6>
+            <h2 class="mb-0 fw-bold">{{ total_applicants }}</h2>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="glass-card p-4 hover-lift shadow-sm h-100 stat-card info">
+            <h6 class="text-muted text-uppercase fw-bold mb-2 small">Avg. Match Score</h6>
+            <h2 class="mb-0 fw-bold">78%</h2>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Filter Sidebar -->
+    <div class="col-lg-3">
+        <div class="glass-card p-4 border-0 shadow-sm sticky-top" style="top: 2rem; z-index: 10;">
+            <h5 class="fw-bold mb-4">Discovery Filters</h5>
+            <form id="filterForm">
+                <div class="mb-4">
+                    <label for="skillSelect" class="form-label small fw-bold text-uppercase text-muted">Required
+                        Skill</label>
+                    <select id="skillSelect" class="form-select border-0 bg-light rounded-3" name="skill">
+                        <option value="">All Expertise</option>
+                        <option value="python">Python</option>
+                        <option value="django">Django</option>
+                        <option value="react">React</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label for="expRange" class="form-label small fw-bold text-uppercase text-muted">Min.
+                        Experience</label>
+                    <input type="range" class="form-range" min="0" max="15" step="1" id="expRange">
+                    <div class="d-flex justify-content-between small text-muted">
+                        <span>0y</span>
+                        <span id="expVal" class="fw-bold text-primary">0y</span>
+                        <span>15y+</span>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label for="scoreInput" class="form-label small fw-bold text-uppercase text-muted">Min. Match
+                        Score</label>
+                    <input type="number" id="scoreInput" class="form-control border-0 bg-light rounded-3"
+                        placeholder="0-100">
+                </div>
+                <button type="button" class="btn btn-dark w-100 rounded-pill py-2 shadow-sm">Apply Analysis</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Applicant Ranking Table -->
+    <div class="col-lg-9">
+        <div class="glass-card border-0 mb-4 p-4 shadow-sm overflow-hidden">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold text-dark mb-0">Applicant Intelligence Ranking</h4>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="bg-light small text-uppercase text-muted">
+                        <tr>
+                            <th class="border-0 ps-3">Candidate</th>
+                            <th class="border-0">Opportunity</th>
+                            <th class="border-0">Match Insight</th>
+                            <th class="border-0">Exp.</th>
+                            <th class="border-0">Status</th>
+                            <th class="border-0 text-end pe-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="border-top-0">
+                        {% if applications %}
+                        {% for application in applications %}
+                        <tr>
+                            <td class="ps-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary text-white rounded-3 d-flex align-items-center justify-content-center me-3 shadow-sm"
+                                        style="width: 40px; height: 40px; font-weight: bold;">
+                                        {{ application.candidate.username|make_list|first|upper }}
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark mb-0">{{ application.candidate.username }}</div>
+                                        <div class="text-muted small">{{ application.candidate.email }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="small fw-medium text-dark">{{ application.job.title }}</span></td>
+                            <td>
+                                <div class="d-flex align-items-center" style="width: 100px;">
+                                    <div class="progress flex-grow-1 me-2 shadow-none bg-light" style="height: 5px;">
+                                        <div class="progress-bar bg-primary rounded-pill" role="progressbar"
+                                            style="width: {{ application.match_score|default:0|floatformat:0 }}%"
+                                            aria-label="Match Score"></div>
+                                    </div>
+                                    <span class="small fw-bold text-primary">{{ application.match_score|default:0|floatformat:0 }}%</span>
+                                </div>
+                            </td>
+                            <td><span class="small text-dark fw-medium">{{ application.resume.experience_years|default:0|floatformat:1 }}y</span></td>
+                            <td>
+                                <span
+                                    class="badge {% if application.status == 'accepted' %}bg-success-subtle text-success{% elif application.status == 'rejected' %}bg-danger-subtle text-danger{% else %}bg-light text-dark{% endif %} rounded-pill px-3">
+                                    {{ application.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="text-end pe-3">
+                                <div class="d-flex justify-content-end align-items-center gap-2">
+                                    {% if application.status == 'applied' or application.status == 'shortlisted' %}
+                                    <a href="{% url 'update_application_status' application.id 'accepted' %}"
+                                        class="btn btn-sm btn-success rounded-pill px-2 py-1 shadow-sm d-flex align-items-center"
+                                        title="Accept Candidate">
+                                        <i class="bi bi-check-lg me-1"></i> Accept
+                                    </a>
+                                    <a href="{% url 'update_application_status' application.id 'rejected' %}"
+                                        class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 d-flex align-items-center"
+                                        title="Reject Candidate">
+                                        <i class="bi bi-x-lg me-1"></i> Reject
+                                    </a>
+                                    {% endif %}
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-light rounded-circle p-1" type="button"
+                                            data-bs-toggle="dropdown" aria-expanded="false" title="More Actions">
+                                            <i class="bi bi-three-dots-vertical"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 p-2">
+                                            <li><a class="dropdown-item rounded-3 py-2"
+                                                    href="{% url 'applicant_detail' application.id %}">
+                                                    <i class="bi bi-cpu me-2 text-primary"></i> View Analysis
+                                                </a></li>
+                                            {% if application.resume.file %}
+                                            <li><a class="dropdown-item rounded-3 py-2"
+                                                    href="{{ application.resume.file.url }}" target="_blank">
+                                                    <i class="bi bi-file-earmark-arrow-down me-2 text-info"></i> Get CV
+                                                </a></li>
+                                            {% endif %}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <div class="bg-light rounded-4 d-inline-flex p-4 mb-3">
+                                    <i class="bi bi-people text-muted fs-1"></i>
+                                </div>
+                                <p class="text-muted mb-0">No job applications to evaluate yet.</p>
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const expRange = document.getElementById('expRange');
+        const expVal = document.getElementById('expVal');
+        if (expRange && expVal) {
+            expRange.addEventListener('input', function () {
+                expVal.textContent = this.value + 'y';
+            });
+        }
+    });
+</script>
+{% endblock %}

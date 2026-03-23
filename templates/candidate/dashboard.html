@@ -1,0 +1,298 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Candidate Dashboard | TalentSync{% endblock %}
+
+{% block content %}
+<style>
+    .chart-container {
+        position: relative;
+        height: 220px;
+        width: 220px;
+        margin: 0 auto;
+    }
+
+    .score-overlay {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+    }
+
+    .hover-light:hover {
+        background-color: rgba(0, 0, 0, 0.03) !important;
+    }
+</style>
+
+<div class="row align-items-center mb-5">
+    <div class="col-md-8">
+        <h1 class="fw-bold text-dark">Welcome back, {{ user.username }}</h1>
+        <p class="text-muted fs-5 mb-0">Your career intelligence at a glance.</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        <a href="{% url 'upload_resume' %}" class="btn btn-primary btn-lg rounded-pill shadow-sm px-4">
+            <i class="bi bi-cloud-arrow-up me-2"></i> Update Resume
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Resume Analysis -->
+    <div class="col-lg-4">
+        <div class="glass-card p-4 shadow-sm h-100 border-0">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold text-primary mb-0">Resume Analysis</h4>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3">AI Powered</span>
+            </div>
+
+            {% if latest_resume %}
+            <div class="chart-container mb-4">
+                <canvas id="resumeScoreChart"></canvas>
+                <div class="score-overlay">
+                    <h2 class="fw-bold text-primary mb-0">{{ latest_resume.resume_score|default:0|floatformat:0 }}</h2>
+                    <span class="text-muted small text-uppercase fw-semibold" style="letter-spacing: 1px;">Score</span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <h6 class="fw-bold text-muted text-uppercase small mb-3">Extracted Skills</h6>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for skill in latest_resume.skills %}
+                    <span class="badge badge-premium rounded-pill px-3 py-2">{{ skill }}</span>
+                    {% empty %}
+                    <span class="text-muted small italic">No skills detected.</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="d-flex align-items-center p-3 bg-light rounded-4">
+                    <div class="bg-white rounded-circle p-2 me-3 shadow-sm">
+                        <i class="bi bi-person-workspace text-primary fs-4"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0 fw-bold">{{ latest_resume.experience_years|default:0|floatformat:1 }} Years</h6>
+                        <small class="text-muted">Professional Experience</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-0">
+                <h6 class="fw-bold text-muted text-uppercase small mb-3">Improvement Suggestions</h6>
+                <div class="vstack gap-2">
+                    {% for suggestion in resume_analysis.suggestions %}
+                    <div class="d-flex align-items-start p-2 rounded-3 hover-light transition-fast">
+                        <i class="bi bi-lightning-charge-fill text-warning me-3 mt-1"></i>
+                        <span class="small text-dark">{{ suggestion }}</span>
+                    </div>
+                    {% empty %}
+                    <div class="alert alert-success border-0 rounded-4 d-flex align-items-center">
+                        <i class="bi bi-check-circle-fill me-2"></i> Your resume looks professional!
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <div class="bg-light rounded-circle d-inline-flex p-4 mb-4">
+                    <i class="bi bi-file-earmark-text text-muted fs-1"></i>
+                </div>
+                <h5>No Resume Found</h5>
+                <p class="text-muted small">Upload your CV to get a professional AI analysis and match scores.</p>
+                <a href="{% url 'upload_resume' %}" class="btn btn-outline-primary rounded-pill px-4">Upload Now</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Applications & Projects -->
+    <div class="col-lg-8">
+        <!-- Applications Card -->
+        <div class="glass-card p-4 shadow-sm border-0 mb-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold text-dark mb-0">Active Applications</h4>
+                <a href="{% url 'job_list' %}" class="btn btn-sm btn-link text-decoration-none">Browse Jobs <i
+                        class="bi bi-arrow-right"></i></a>
+            </div>
+
+            {% if applications %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle border-0">
+                    <thead class="bg-light text-muted small text-uppercase">
+                        <tr>
+                            <th class="border-0 ps-3">Job Opportunity</th>
+                            <th class="border-0">Match Score</th>
+                            <th class="border-0">Status</th>
+                            <th class="border-0 text-end pe-3">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody class="border-top-0">
+                        {% for application in applications %}
+                        <tr>
+                            <td class="ps-3">
+                                <span class="fw-bold text-dark d-block mb-0">{{ application.job.title }}</span>
+                                <small class="text-muted">{{ application.job.recruiter.username }}</small>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center" style="width: 120px;">
+                                    <div class="progress flex-grow-1 me-3 shadow-none bg-light"
+                                        style="height: 6px; border-radius: 10px;">
+                                        <div class="progress-bar bg-primary rounded-pill" role="progressbar"
+                                            style="width: {{ application.match_score|default:0|floatformat:0 }}%"
+                                            aria-label="Match Score"></div>
+                                    </div>
+                                    <span class="small fw-bold text-primary">{{ application.match_score|default:0|floatformat:0 }}%</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span
+                                    class="badge {% if application.status == 'accepted' %}bg-success-subtle text-success{% elif application.status == 'rejected' %}bg-danger-subtle text-danger{% else %}bg-light text-dark{% endif %} rounded-pill px-3">
+                                    {{ application.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="text-end pe-3 text-muted small">{{ application.applied_at|date:"M d" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5 bg-light rounded-4">
+                <p class="text-muted mb-0">You haven't applied to any jobs yet.</p>
+                <a href="{% url 'job_list' %}" class="btn btn-sm btn-primary mt-3 rounded-pill">Find Jobs</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-2">
+    <!-- Projects -->
+    <div class="col-md-6">
+        <div class="glass-card p-4 shadow-sm border-0 h-100">
+            <h5 class="fw-bold mb-4"><i class="bi bi-code-square me-2 text-primary"></i> Highlighted Projects</h5>
+            <div class="row g-3">
+                {% if latest_resume.projects %}
+                {% for project in latest_resume.projects %}
+                <div class="col-12">
+                    <div class="p-3 bg-light rounded-4 border border-white h-100">
+                        <p class="mb-0 small fw-medium text-dark">{{ project }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="col-12 text-center py-4">
+                    <p class="text-muted small italic mb-0">No projects explicitly identified.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- versions -->
+    <div class="col-md-6">
+        <div class="glass-card p-4 shadow-sm border-0 h-100">
+            <h5 class="fw-bold mb-4"><i class="bi bi-clock-history me-2 text-primary"></i> Resume Timeline</h5>
+            <div class="vstack gap-3">
+                {% for res in resumes %}
+                <div
+                    class="d-flex justify-content-between align-items-center p-3 "@light rounded-4 transition-fast hover-light">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-white rounded-3 p-2 me-3 shadow-sm">
+                            <i class="bi bi-file-earmark-pdf text-danger fs-5"></i>
+                        </div>
+                        <div>
+                            <span class="d-block small fw-bold">v {{ forloop.revcounter }}</span>
+                            <small class="text-muted">{{ res.created_at|date:"M d, Y" }}</small>
+                        </div>
+                    </div>
+                    <span class="badge bg-white text-primary border rounded-pill px-3">{{ res.resume_score|default:0|floatformat:0 }} pts</span>
+                </div>
+                {% empty %}
+                <p class="text-muted text-center py-4 mb-0 small">No history available.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chatbot remains as-is but cleaned up in script -->
+<div id="chatbot-container" class="chatbot-container shadow-lg minimized">
+    <div class="chatbot-header d-flex justify-content-between align-items-center p-3">
+        <div class="d-flex align-items-center">
+            <h6 class="mb-0 fw-bold text-white">Job Assistant</h6>
+        </div>
+        <button id="chatbot-toggle" class="btn btn-link text-white text-decoration-none p-0" title="Close"
+            aria-label="Close Chat">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+    <div id="chatbot-body" class="chatbot-body d-flex flex-column flex-grow-1">
+        <div class="chat-messages flex-grow-1 overflow-auto px-3 pb-2" id="chat-messages">
+            <div class="d-flex mb-3">
+                <div class="bot-bubble p-3 shadow-sm">
+                    Hi {{ user.username }}! How can I help you today?
+                </div>
+            </div>
+        </div>
+        <div class="chat-input-area p-3">
+            <div class="input-group chat-input-group rounded-pill overflow-hidden">
+                <input type="text" id="chat-input" class="form-control border-0 shadow-none bg-transparent text-white"
+                    placeholder="Ask me anything...">
+                <button class="btn border-0 text-white px-3" type="button" id="chat-send" aria-label="Send Message"
+                    title="Send Message">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<button id="chatbot-floating-btn"
+    class="btn btn-primary rounded-circle shadow-lg d-flex align-items-center justify-content-center"
+    aria-label="Open Chat Assistant" title="Open Chat Assistant">
+    <i class="bi bi-chat-dots-fill fs-4"></i>
+</button>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Chart Initialization
+        const ctx = document.getElementById('resumeScoreChart');
+        if (ctx) {
+            const score = {{ latest_resume.resume_score|default:0 }};
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [score, 100 - score],
+                        backgroundColor: ['#4f46e5', '#e5e7eb'],
+                        borderWidth: 0,
+                        circumference: 360,
+                        rotation: 0,
+                        cutout: '80%',
+                        borderRadius: 20
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        animateRotate: true,
+                        duration: 1500,
+                        easing: 'easeOutQuart'
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    }
+                }
+            });
+        }
+    });
+
+    const csrfToken = '{{ csrf_token }}';
+</script>
+<script src="{% static 'js/chatbot.js' %}"></script>
+{% endblock %}

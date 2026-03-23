@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Applicant Details | TalentSync{% endblock %}
+
+{% block content %}
+<style>
+    .glass-card {
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 1.5rem;
+    }
+
+    .profile-avatar {
+        width: 120px;
+        height: 120px;
+        font-size: 3rem;
+        background: linear-gradient(135deg, #4f46e5, #9333ea);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
+        border: 4px solid white;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .info-label {
+        color: #6b7280;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+    }
+
+    .score-badge {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: #4f46e5;
+    }
+
+    .skill-badge {
+        background: #f3f4f6;
+        color: #374151;
+        border: 1px solid #e5e7eb;
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        font-weight: 500;
+        font-size: 0.875rem;
+    }
+</style>
+
+<div class="row align-items-center mb-5">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}" class="text-decoration-none">Dashboard</a>
+                </li>
+                <li class="breadcrumb-item active">Applicant Detail</li>
+            </ol>
+        </nav>
+        <h1 class="fw-bold text-dark">Candidate Evaluation</h1>
+    </div>
+    <div class="col-md-4 text-md-end">
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-dark rounded-pill px-4">
+            <i class="bi bi-arrow-left me-2"></i> Back
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Sidebar: Candidate Card -->
+    <div class="col-lg-4">
+        <div class="glass-card p-5 text-center shadow-sm h-100">
+            <div class="profile-avatar rounded-circle mb-4">
+                {{ application.candidate.username|make_list|first|upper }}
+            </div>
+            <h3 class="fw-bold mb-1">{{ application.candidate.username }};</h3>
+            <p class="text-muted mb-4">{{ application.candidate.email }};</p>
+
+            <div class="vstack gap-3 text-start mt-4">
+                <div class="p-3 bg-light rounded-4">
+                    <span class="info-label d-block mb-1">Applied For</span>
+                    <span class="fw-bold text-dark">{{ application.job.title }};</span>
+                </div>
+                <div class="p-3 bg-light rounded-4">
+                    <span class="info-label d-block mb-1">Application Date</span>
+                    <span class="fw-bold text-dark">{{ application.applied_at|date:"F d, Y" }};</span>
+                </div>
+                <div class="p-3 bg-light rounded-4">
+                    <span class="info-label d-block mb-1">Current Status</span>
+                    <span
+                        class="badge {% if application.status == 'accepted' %}bg-success{% elif application.status == 'rejected' %}bg-danger{% else %}bg-secondary{% endif %} rounded-pill px-3 py-2 mt-1">
+                        {{ application.get_status_display }};
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content: Analysis -->
+    <div class="col-lg-8">
+        <div class="glass-card p-4 p-md-5 shadow-sm h-100 border-0">
+            <div class="d-flex justify-content-between align-items-center mb-5 pb-3 border-bottom">
+                <h4 class="fw-bold text-dark mb-0">Intelligence Analysis</h4>
+                <div class="text-end">
+                    <div class="score-badge mb-0">{{ application.match_score|default:0|floatformat:0 }}%</div>
+                    <small class="text-muted fw-bold text-uppercase">Match Score</small>
+                </div>
+            </div>
+
+            <div class="mb-5">
+                <h6 class="info-label mb-3">AI Matching Logic</h6>
+                <div class="p-4 bg-primary-subtle border border-primary-subtle rounded-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-robot text-primary fs-4 me-3"></i>
+                        <span class="fw-bold text-primary">System Match Assessment</span>
+                    </div>
+                    {% if application.ai_match_explanation %}
+                    <p class="text-dark mb-0 small" style="line-height: 1.6;">{{ application.ai_match_explanation }}</p>
+                    {% else %}
+                    <p class="text-muted mb-0 small fst-italic">Match analysis generated based on skill intersection:
+                        <strong>{{ application.job.required_skills }}</strong> versus extracted resume data.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="mb-5">
+                <h6 class="info-label mb-3">Extracted Core Skills</h6>
+                <div class="d-flex flex-wrap gap-2">
+                    {% with resume=application.resume|default:application.candidate.resume_set.first %}
+                    {% if resume.skills %}
+                    {% for skill in resume.skills %}
+                    <span class="skill-badge">{{ skill }}</span>
+                    {% endfor %}
+                    {% else %}
+                    <div class="alert alert-light border-0 w-100 rounded-4">
+                        <i class="bi bi-exclamation-triangle me-2 text-warning"></i> No specific skills could be parsed
+                        from this resume.
+                    </div>
+                    {% endif %}
+                    {% endwith %}
+                </div>
+            </div>
+
+            <div class="mt-auto pt-4 border-top">
+                <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
+                    {% with resume=application.resume|default:application.candidate.resume_set.first %}
+                    {% if resume.file %}
+                    <a href="{{ resume.file.url }}" target="_blank" class="btn btn-dark rounded-pill px-4 shadow-sm">
+                        <i class="bi bi-download me-2"></i> Download Full Resume
+                    </a>
+                    {% else %}
+                    <span class="text-muted small italic">No resume file attached.</span>
+                    {% endif %}
+                    {% endwith %}
+
+                    {% if application.status == 'applied' %}
+                    <div class="btn-group rounded-pill overflow-hidden shadow-sm">
+                        <a href="{% url 'update_application_status' application.id 'accepted' %}"
+                            class="btn btn-success px-5 py-2">
+                            Accept
+                        </a>
+                        <a href="{% url 'update_application_status' application.id 'rejected' %}"
+                            class="btn btn-danger px-5 py-2">
+                            Reject
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

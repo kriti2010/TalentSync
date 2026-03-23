@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Browse Jobs | TalentSync{% endblock %}
+
+{% block content %}
+<div class="row mb-5">
+    <div class="col-md-12 text-center">
+        <h2 class="display-6 fw-bold mb-3"
+            style="background: linear-gradient(135deg, var(--color-primary), var(--color-secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            Available Opportunities</h2>
+        <p class="text-muted lead mb-4">Find the perfect role that matches your skills.</p>
+
+        <!-- Modern Search Form -->
+        <form method="GET" action="{% url 'job_list' %}"
+            class="d-flex justify-content-center mt-2 mx-auto glass-card p-2 shadow-sm border-light"
+            style="max-width: 700px; border-radius: var(--radius-pill);">
+            <input class="form-control form-control-lg border-0 bg-transparent shadow-none" type="search" name="q"
+                value="{{ query }}" placeholder="Search jobs, skills, keywords..." aria-label="Search"
+                style="border-radius: var(--radius-pill);">
+            <button class="btn btn-primary btn-lg rounded-pill px-4 shadow-sm fw-bold" type="submit">Search</button>
+            {% if query %}
+            <a href="{% url 'job_list' %}"
+                class="btn btn-light border btn-lg rounded-pill ms-2 px-4 shadow-sm text-secondary fw-bold">Clear</a>
+            {% endif %}
+        </form>
+
+    </div>
+</div>
+
+<div class="row g-4">
+    {% if jobs %}
+    {% for job in jobs %}
+    <div class="col-md-6 col-lg-4">
+        <div class="glass-card h-100 shadow-sm border-0 border-light hover-lift d-flex flex-column p-4">
+            <h4 class="fw-bold text-dark mb-1">{{ job.title }}</h4>
+            <p class="text-muted small mb-3">
+                <i class="bi bi-person me-1"></i> {{ job.recruiter.username }}
+                &bull; <i class="bi bi-clock mx-1"></i> {{ job.created_at|date:"M d, Y" }}
+            </p>
+
+            <strong class="small text-uppercase text-secondary mb-2 d-block">Required Skills:</strong>
+            <div class="mb-3 d-flex flex-wrap gap-1">
+                {% for skill in job.required_skills.split %}
+                <span
+                    class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill">
+                    {{ skill|cut:"," }}
+                </span>
+                {% empty %}
+                <span class="text-muted small">No specific skills listed</span>
+                {% endfor %}
+            </div>
+
+            <p class="text-muted small mb-4 flex-grow-1"
+                style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+                {{ job.description }}
+            </p>
+
+            <div class="mt-auto">
+                {% if job.id in applied_job_ids %}
+                <button class="btn btn-success w-100 rounded-pill disabled fw-bold shadow-sm" disabled>
+                    <i class="bi bi-check-circle me-1"></i> Applied
+                </button>
+                {% else %}
+                <a href="{% url 'apply_job' job.id %}"
+                    class="btn btn-outline-primary w-100 rounded-pill fw-bold shadow-sm hover-lift">
+                    Apply Now
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="col-12">
+        <div class="glass-card text-center py-5 shadow-sm">
+            <i class="bi bi-search display-1 text-muted opacity-25 mb-4 d-block"></i>
+            <h4 class="text-muted fw-bold">No job postings available.</h4>
+            <p class="text-muted mb-4">Check back later or adjust your search filters.</p>
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-primary rounded-pill px-4 hover-lift">Back to
+                Dashboard</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
